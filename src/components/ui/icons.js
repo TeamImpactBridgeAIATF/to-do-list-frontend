@@ -1,0 +1,28 @@
+// Single place for every icon the app uses. Names follow the Figma icon set.
+// If an icon name changes in a future lucide-react release, fix it here only.
+export {
+  ArrowLeft,
+  ArrowRight,
+  Briefcase,
+  Check,
+  ChevronDown,
+  CircleAlert,
+  CircleCheck,
+  Clock,
+  Eye,
+  EyeOff,
+  Info,
+  ListTodo,
+  Lock,
+  LoaderCircle,
+  LogOut,
+  Mail,
+  RefreshCw,
+  Settings,
+  Stethoscope,
+  ShieldCheck,
+  TriangleAlert,
+  User,
+  X,
+  Building2 as Building,
+} from 'lucide-react'

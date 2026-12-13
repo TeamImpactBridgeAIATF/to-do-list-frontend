@@ -1,12 +1,34 @@
-
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-body {
-  background-color: #F7F4EF;
-  font-family: 'Manrope', sans-serif;
-  color: #263238;
+@layer base {
+  body {
+    @apply bg-canvas font-sans text-body text-ink antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display font-bold text-ink;
+  }
+
+  /* Visible keyboard focus, using Border/Focus from the Figma colour tokens. */
+  :focus-visible {
+    outline: 2px solid theme(colors.line.focus);
+    outline-offset: 2px;
+  }
+}
+
+/* Respect the user's reduced-motion setting (Figma accessibility rules). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
