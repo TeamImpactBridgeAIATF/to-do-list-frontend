@@ -2,17 +2,31 @@ import { AUTH_MODE } from '../config/authConfig.js'
 import { mockAuthAdapter } from './mockAuthAdapter.js'
 import { notConnectedAdapter } from './notConnectedAdapter.js'
 
-// The single entry point the pages use.
-// No backend endpoints are defined here. When the backend team provides its API, add an adapter
-// (for example httpAuthAdapter.js) and select it below. The pages do not change.
+// The single entry point the rest of the app uses for authentication.
+//
+// Every adapter must provide these methods (the "adapter contract"):
+//   getSession()          -> { user, expiresAt } or null. Throws AuthError('SESSION_EXPIRED') if expired.
+//   login({ email, password, keepSignedIn }) -> { user, expiresAt }. Throws AuthError with a code.
+//   register({ ... })     -> { status: 'verification_sent', ... }. Never creates a session.
+//   logout()              -> clears the local session.
+//
+// Today the adapter is chosen by AUTH_MODE (see config/authConfig.js). When the backend exists, add a
+// real adapter and select it here. The pages and AuthProvider do not need to change.
+// Full steps are in docs/AUTHENTICATION.md.
 const adapter = AUTH_MODE === 'mock' ? mockAuthAdapter : notConnectedAdapter
 
 export const authService = {
   mode: AUTH_MODE,
+  getSession() {
+    return adapter.getSession()
+  },
   login(input) {
     return adapter.login(input)
   },
   register(input) {
     return adapter.register(input)
+  },
+  logout() {
+    return adapter.logout()
   },
 }

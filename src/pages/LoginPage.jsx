@@ -1,23 +1,33 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import Alert from '../components/ui/Alert.jsx'
 import Button from '../components/ui/Button.jsx'
 import Checkbox from '../components/ui/Checkbox.jsx'
 import PasswordField from '../components/ui/PasswordField.jsx'
 import TextField from '../components/ui/TextField.jsx'
 import { AuthHeader, AuthLayout } from '../components/auth/AuthLayout.jsx'
-import { authService } from '../services/authService.js'
+import { SIGN_OUT_REASON } from '../context/authReducer.js'
+import { useAuth } from '../hooks/useAuth.js'
 import { getAuthErrorMessage } from '../services/authErrors.js'
 import { getEmailError, getRequiredPasswordError } from '../lib/validation.js'
 
+// Notices shown when a visitor is sent here by a protected page or after logging out.
+const NOTICES = {
+  [SIGN_OUT_REASON.EXPIRED]: { tone: 'warning', text: 'Your session has expired. Log in again to continue.' },
+  [SIGN_OUT_REASON.SIGNED_OUT]: { tone: 'success', text: "You've been logged out successfully." },
+}
+
 export default function LoginPage() {
-  const navigate = useNavigate()
+  const { signIn } = useAuth()
+  const location = useLocation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [keepSignedIn, setKeepSignedIn] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [formAlert, setFormAlert] = useState(null)
+
+  const notice = NOTICES[location.state?.reason]
 
   // Field errors appear after the first submit, then update as the user types.
   const errors = submitted
@@ -33,15 +43,14 @@ export default function LoginPage() {
 
     const next = { email: getEmailError(email), password: getRequiredPasswordError(password) }
     if (next.email || next.password) {
-      // Move focus to the first invalid field.
       document.getElementById(next.email ? 'login-email' : 'login-password')?.focus()
       return
     }
 
     setSubmitting(true)
     try {
-      await authService.login({ email: email.trim(), password, keepSignedIn })
-      navigate('/dashboard', { replace: true })
+      await signIn({ email: email.trim(), password, keepSignedIn })
+      // On success the GuestRoute redirects the user to their destination. Nothing else is needed here.
     } catch (error) {
       setFormAlert(getAuthErrorMessage(error, 'login'))
     } finally {
@@ -58,7 +67,11 @@ export default function LoginPage() {
       />
 
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
-        {formAlert && <Alert tone={formAlert.tone}>{formAlert.text}</Alert>}
+        {formAlert ? (
+          <Alert tone={formAlert.tone}>{formAlert.text}</Alert>
+        ) : (
+          notice && <Alert tone={notice.tone}>{notice.text}</Alert>
+        )}
 
         <TextField
           id="login-email"

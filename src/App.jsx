@@ -1,5 +1,8 @@
 import { Navigate, Route, Routes } from 'react-router'
 import { ToastProvider } from './components/ui/Toast.jsx'
+import GuestRoute from './components/auth/GuestRoute.jsx'
+import ProtectedRoute from './components/auth/ProtectedRoute.jsx'
+import { AuthProvider } from './context/AuthProvider.jsx'
 import CheckYourEmailPage from './pages/CheckYourEmailPage.jsx'
 import DashboardPlaceholderPage from './pages/DashboardPlaceholderPage.jsx'
 import DevComponentsPage from './pages/DevComponentsPage.jsx'
@@ -11,19 +14,33 @@ const devRoutes = import.meta.env.DEV
   ? [<Route key="dev-components" path="/dev/components" element={<DevComponentsPage />} />]
   : []
 
+// Route map:
+//   public              /, /check-your-email, the dev gallery
+//   guest only          /login, /register, /register/:accountType   (signed-in users go to the dashboard)
+//   protected           /dashboard                                  (signed-out users go to /login)
 export default function App() {
   return (
     <ToastProvider>
-      <Routes>
-        <Route path="/" element={<Navigate to="/login" replace />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
-        <Route path="/register/:accountType" element={<RegisterPage />} />
-        <Route path="/check-your-email" element={<CheckYourEmailPage />} />
-        <Route path="/dashboard" element={<DashboardPlaceholderPage />} />
-        {devRoutes}
-        <Route path="*" element={<Navigate to="/login" replace />} />
-      </Routes>
+      <AuthProvider>
+        <Routes>
+          <Route path="/" element={<Navigate to="/login" replace />} />
+
+          <Route element={<GuestRoute />}>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/register/:accountType" element={<RegisterPage />} />
+          </Route>
+
+          <Route path="/check-your-email" element={<CheckYourEmailPage />} />
+
+          <Route element={<ProtectedRoute />}>
+            <Route path="/dashboard" element={<DashboardPlaceholderPage />} />
+          </Route>
+
+          {devRoutes}
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Routes>
+      </AuthProvider>
     </ToastProvider>
   )
 }
