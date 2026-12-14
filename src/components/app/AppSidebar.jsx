@@ -68,13 +68,13 @@ export default function AppSidebar({ open, onClose }) {
         </nav>
 
         <p className="mt-8 text-caption font-semibold uppercase tracking-wider text-primary-300">Account</p>
-        <span
-          aria-disabled="true"
-          title="Available in a later stage"
-          className="mt-3 flex min-h-11 cursor-not-allowed items-center rounded-md px-3 text-body-sm text-inverse/50"
+        <NavLink
+          to="/settings"
+          onClick={onClose}
+          className={({ isActive }) => cn('mt-3', navItem(isActive))}
         >
           Settings and security
-        </span>
+        </NavLink>
 
         <div className="mt-auto border-t border-inverse/10 pt-5">
           <p className="truncate text-body-sm font-semibold">{user?.fullName}</p>

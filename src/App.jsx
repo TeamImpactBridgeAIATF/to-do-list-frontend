@@ -10,6 +10,7 @@ import DevComponentsPage from './pages/DevComponentsPage.jsx'
 import ListPage from './pages/ListPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
+import SettingsSecurityPage from './pages/SettingsSecurityPage.jsx'
 import VerifyEmailPage from './pages/VerifyEmailPage.jsx'
 
 // The component gallery is available only while developing (npm run dev).
@@ -20,7 +21,7 @@ const devRoutes = import.meta.env.DEV
 // Route map:
 //   public              /, /check-your-email, the dev gallery
 //   guest only          /login, /register, /register/:accountType   (signed-in users go to the dashboard)
-//   protected           /dashboard, /lists/:listId                  (signed-out users go to /login)
+//   protected           /dashboard, /lists/:listId, /settings        (signed-out users go to /login)
 export default function App() {
   return (
     <ToastProvider>
@@ -42,6 +43,7 @@ export default function App() {
             <Route element={<AppShell />}>
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/lists/:listId" element={<ListPage />} />
+              <Route path="/settings" element={<SettingsSecurityPage />} />
             </Route>
           </Route>
 

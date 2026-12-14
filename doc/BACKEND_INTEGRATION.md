@@ -67,6 +67,7 @@ The server returns errors as `{"detail": "..."}`. Validation errors return `{"de
 4. **Production needs HTTPS and cross-site cookie rules.** Browsers only send `Secure` cookies over HTTPS. Cross-site requests need `SameSite=None; Secure` cookies and matching CORS settings. The Vite proxy avoids this in development only.
 5. **Plain HTTP exposes passwords.** The backend address is `http://`. Use it only for testing. Ask for an HTTPS address before deployment.
 6. **Email verification and password reset** exist on the server but have no screens yet.
+7. **Account settings** at `/settings` currently display the signed-in name, email and session details, and allow signing out. Profile edits and password changes are not wired to backend operations.
 
 ## 6. Questions for the backend developer
 
