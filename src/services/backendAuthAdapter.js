@@ -61,6 +61,18 @@ export function createBackendAuthAdapter(client) {
       }
     },
 
+    async verifyEmail({ token }) {
+      try {
+        await client.post('/api/auth/verify-email', { token })
+        return { status: 'verified' }
+      } catch (error) {
+        if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
+          throw new AuthError('VERIFICATION_FAILED')
+        }
+        throw toAuthError(error, 'verify')
+      }
+    },
+
     // Asks the server to end the session. The caller clears the local state either way.
     async logout() {
       await client.post('/api/auth/logout')

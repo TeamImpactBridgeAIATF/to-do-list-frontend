@@ -10,6 +10,7 @@ import DevComponentsPage from './pages/DevComponentsPage.jsx'
 import ListPage from './pages/ListPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
+import VerifyEmailPage from './pages/VerifyEmailPage.jsx'
 
 // The component gallery is available only while developing (npm run dev).
 const devRoutes = import.meta.env.DEV
@@ -34,6 +35,8 @@ export default function App() {
           </Route>
 
           <Route path="/check-your-email" element={<CheckYourEmailPage />} />
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
+          <Route path="/auth/verify-email" element={<VerifyEmailPage />} />
 
           <Route element={<ProtectedRoute />}>
             <Route element={<AppShell />}>

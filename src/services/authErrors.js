@@ -37,11 +37,25 @@ const REGISTER_MESSAGES = {
   },
 }
 
+const VERIFY_EMAIL_MESSAGES = {
+  VERIFICATION_FAILED: {
+    tone: 'error',
+    text: 'This verification link is invalid or has expired. Request a new verification email.',
+  },
+  OFFLINE: { tone: 'error', text: "You're offline. Reconnect and try verifying your email again." },
+  SERVER_ERROR: { tone: 'error', text: "IBTask couldn't verify your email right now. Try again in a moment." },
+}
+
 const FALLBACK = { tone: 'error', text: 'Something went wrong. Please try again.' }
 
-// context: 'login' or 'register'. Returns { tone, text } for the Alert component.
+// context: 'login', 'register' or 'verify'. Returns { tone, text } for the Alert component.
 export function getAuthErrorMessage(error, context) {
   const code = error instanceof AuthError ? error.code : 'UNKNOWN'
-  const table = context === 'register' ? REGISTER_MESSAGES : LOGIN_MESSAGES
+  const table =
+    context === 'register'
+      ? REGISTER_MESSAGES
+      : context === 'verify'
+        ? VERIFY_EMAIL_MESSAGES
+        : LOGIN_MESSAGES
   return table[code] ?? FALLBACK
 }

@@ -101,6 +101,12 @@ export function createMockAuthAdapter({
       // Registration never creates a session. The user must verify their email first.
       return { status: 'verification_sent', email, fullName, accountType }
     },
+
+    async verifyEmail({ token }) {
+      await wait(delayMs)
+      if (!token) throw new AuthError('VERIFICATION_FAILED')
+      return { status: 'verified' }
+    },
   }
 }
 
