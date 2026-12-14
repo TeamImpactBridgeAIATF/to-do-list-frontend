@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Backend Connection Test</title>
+    <style>
+        body { font-family: system-ui, sans-serif; max-width: 900px; margin: 40px auto; padding: 20px; background: #f5f5f5; }
+        h1 { color: #1976d2; }
+        .container { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        button { background: #1976d2; color: white; border: none; padding: 12px 24px; margin: 8px 4px; cursor: pointer; border-radius: 4px; font-size: 14px; }
+        button:hover { background: #1565c0; }
+        button:disabled { background: #ccc; cursor: not-allowed; }
+        .output { background: #263238; color: #aed581; padding: 20px; border-radius: 4px; margin-top: 20px; font-family: 'Courier New', monospace; font-size: 13px; line-height: 1.6; min-height: 200px; max-height: 500px; overflow-y: auto; }
+        .error { color: #ff5252; }
+        .success { color: #69f0ae; }
+        .warning { color: #ffd740; }
+        .info { color: #40c4ff; }
+        .status { display: inline-block; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: bold; margin-left: 10px; }
+        .status.ok { background: #4caf50; color: white; }
+        .status.fail { background: #f44336; color: white; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔗 Backend Connection Test</h1>
+        <p><strong>Backend:</strong> <code id="backend-url">http://41.78.80.126:8001</code></p>
+        <p><strong>Running from:</strong> <code id="origin">http://localhost:5173</code> <span id="origin-status"></span></p>
+        
+        <div style="margin: 20px 0; padding: 15px; background: #fff3e0; border-left: 4px solid #ff9800; border-radius: 4px;">
+            <strong>⚠️ Important:</strong> This page must be accessed via <code>http://localhost:5173/test-connection.html</code>
+            <br>Opening as <code>file://</code> will not work due to browser security restrictions.
+        </div>
+
+        <div style="margin-top: 20px;">
+            <button onclick="runAllTests()">▶ Run All Tests</button>
+            <button onclick="testHealth()">1. Test /health</button>
+            <button onclick="testCORS()">2. Test CORS</button>
+            <button onclick="testLogin()">3. Test Login API</button>
+            <button onclick="clearOutput()">🗑 Clear</button>
+        </div>
+        
+        <div id="output" class="output"></div>
+    </div>
+
+    <script>
+        const BACKEND = 'http://41.78.80.126:8001';
+        const output = document.getElementById('output');
+        let testCount = 0;
+
+        function init() {
+            const origin = window.location.origin;
+            document.getElementById('origin').textContent = origin;
+            
+            const statusEl = document.getElementById('origin-status');
+            if (origin.startsWith('file://')) {
+                statusEl.innerHTML = '<span class="status fail">INVALID</span>';
+                log('❌ ERROR: Opened as file:// - this will NOT work!', 'error');
+                log('Please access via: http://localhost:5173/test-connection.html', 'warning');
+            } else if (origin === 'http://localhost:5173') {
+                statusEl.innerHTML = '<span class="status ok">OK</span>';
+                log('✓ Correct origin - tests will work', 'success');
+            } else {
+                statusEl.innerHTML = '<span class="status fail">WRONG PORT</span>';
+                log(`⚠ Origin is ${origin}, expected http://localhost:5173`, 'warning');
+            }
+            log('Ready to test connection to backend\n', 'info');
+        }
+
+        function log(msg, type = 'info') {
+            const className = type === 'error' ? 'error' : type === 'success' ? 'success' : type === 'warning' ? 'warning' : type === 'info' ? 'info' : '';
+            const time = new Date().toLocaleTimeString();
+            output.innerHTML += `<div class="${className}">[${time}] ${msg}</div>`;
+            output.scrollTop = output.scrollHeight;
+            console.log(`[${time}] ${msg}`);
+        }
+
+        function clearOutput() {
+            output.innerHTML = '';
+            testCount = 0;
+            log('=== Output Cleared ===\n', 'info');
+        }
+
+        async function runAllTests() {
+            clearOutput();
+            log('=== Running All Tests ===\n', 'info');
+            await testHealth();
+            await new Promise(r => setTimeout(r, 1000));
+            await testCORS();
+            await new Promise(r => setTimeout(r, 1000));
+            await testLogin();
+            log('\n=== All Tests Complete ===', 'info');
+        }
+
+        async function testHealth() {
+            log('\n━━━ Test 1: Health Check ━━━', 'info');
+            log('GET ' + BACKEND + '/health');
+            
+            try {
+                const response = await fetch(`${BACKEND}/health`, {
+                    method: 'GET',
+                    credentials: 'include'
+                });
+                
+                const data = await response.json();
+                log(`✓ Status: ${response.status} ${response.statusText}`, 'success');
+                log(`✓ Response: ${JSON.stringify(data)}`, 'success');
+                log('✓ Health check PASSED', 'success');
+                return true;
+            } catch (error) {
+                log(`✗ Health check FAILED: ${error.message}`, 'error');
+                log('  Possible causes:', 'warning');
+                log('  - Backend server is down', 'warning');
+                log('  - Firewall blocking port 8001', 'warning');
+                log('  - Network connectivity issue', 'warning');
+                return false;
+            }
+        }
+
+        async function testCORS() {
+            log('\n━━━ Test 2: CORS Configuration ━━━', 'info');
+            log('OPTIONS ' + BACKEND + '/api/auth/login');
+            
+            try {
+                const response = await fetch(`${BACKEND}/api/auth/login`, {
+                    method: 'OPTIONS',
+                    headers: {
+                        'Origin': window.location.origin,
+                        'Access-Control-Request-Method': 'POST',
+                        'Access-Control-Request-Headers': 'content-type'
+                    }
+                });
+                
+                log(`✓ Status: ${response.status} ${response.statusText}`, 'success');
+                
+                const allowOrigin = response.headers.get('Access-Control-Allow-Origin');
+                const allowCreds = response.headers.get('Access-Control-Allow-Credentials');
+                const allowMethods = response.headers.get('Access-Control-Allow-Methods');
+                const allowHeaders = response.headers.get('Access-Control-Allow-Headers');
+                
+                log('CORS Headers:', 'info');
+                log(`  Access-Control-Allow-Origin: ${allowOrigin || 'NOT SET'}`, allowOrigin ? 'success' : 'error');
+                log(`  Access-Control-Allow-Credentials: ${allowCreds || 'NOT SET'}`, allowCreds ? 'success' : 'error');
+                log(`  Access-Control-Allow-Methods: ${allowMethods || 'NOT SET'}`, allowMethods ? 'info' : 'warning');
+                log(`  Access-Control-Allow-Headers: ${allowHeaders || 'NOT SET'}`, allowHeaders ? 'info' : 'warning');
+                
+                if (allowOrigin && allowCreds === 'true') {
+                    log('✓ CORS properly configured', 'success');
+                    return true;
+                } else {
+                    log('✗ CORS not properly configured', 'error');
+                    return false;
+                }
+            } catch (error) {
+                log(`✗ CORS test FAILED: ${error.message}`, 'error');
+                return false;
+            }
+        }
+
+        async function testLogin() {
+            log('\n━━━ Test 3: Login API ━━━', 'info');
+            log('POST ' + BACKEND + '/api/auth/login');
+            log('Body: {"email": "test@example.com", "password": "test123"}');
+            
+            try {
+                const response = await fetch(`${BACKEND}/api/auth/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        email: 'test@example.com',
+                        password: 'test123'
+                    })
+                });
+                
+                const data = await response.json();
+                log(`Response Status: ${response.status} ${response.statusText}`, response.ok ? 'success' : 'info');
+                log(`Response Body: ${JSON.stringify(data, null, 2)}`, 'info');
+                
+                // Check for cookies
+                const cookies = document.cookie;
+                log(`Cookies: ${cookies || 'NONE'}`, cookies ? 'success' : 'warning');
+                
+                // 401 is expected (wrong credentials), anything else means API works
+                if (response.status === 401) {
+                    log('✓ Login API working (401 expected for wrong credentials)', 'success');
+                    return true;
+                } else if (response.status === 200) {
+                    log('✓ Login API working (200 - credentials matched!)', 'success');
+                    return true;
+                } else {
+                    log(`⚠ Unexpected status: ${response.status}`, 'warning');
+                    return false;
+                }
+            } catch (error) {
+                log(`✗ Login API FAILED: ${error.message}`, 'error');
+                log('  Check browser DevTools → Network tab for details', 'warning');
+                return false;
+            }
+        }
+
+        // Initialize on load
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
