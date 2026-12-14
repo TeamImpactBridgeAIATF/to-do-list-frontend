@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import Button from '../components/ui/Button.jsx'
 import ConfirmDialog from '../components/ui/ConfirmDialog.jsx'
+import PasswordField from '../components/ui/PasswordField.jsx'
 import { Lock, ShieldCheck, User } from '../components/ui/icons.js'
 import { useAuth } from '../hooks/useAuth.js'
+import { getConfirmPasswordError, getNewPasswordError, getRequiredPasswordError } from '../lib/validation.js'
 import { authService } from '../services/authService.js'
 import { useToast } from '../components/ui/Toast.jsx'
 
@@ -20,6 +22,13 @@ export default function SettingsSecurityPage() {
   const toast = useToast()
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
+  const [passwordForm, setPasswordForm] = useState({
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: '',
+  })
+  const [passwordErrors, setPasswordErrors] = useState({})
+  const [changingPassword, setChangingPassword] = useState(false)
 
   const sessionDescription =
     authService.mode === 'backend'
@@ -36,6 +45,42 @@ export default function SettingsSecurityPage() {
     } catch {
       toast.error('Could not log out', 'Your session was cleared on this device.')
       setLoggingOut(false)
+    }
+  }
+
+  function updatePasswordField(field, value) {
+    setPasswordForm((current) => ({ ...current, [field]: value }))
+    setPasswordErrors((current) => ({ ...current, [field]: '' }))
+  }
+
+  async function handlePasswordChange(event) {
+    event.preventDefault()
+
+    const errors = {
+      currentPassword: getRequiredPasswordError(passwordForm.currentPassword),
+      newPassword: getNewPasswordError(passwordForm.newPassword),
+      confirmPassword: getConfirmPasswordError(passwordForm.newPassword, passwordForm.confirmPassword),
+    }
+    setPasswordErrors(errors)
+
+    if (Object.values(errors).some(Boolean)) {
+      const firstInvalidField = Object.keys(errors).find((field) => errors[field])
+      document.getElementById(`settings-${firstInvalidField}`)?.focus()
+      return
+    }
+
+    setChangingPassword(true)
+    try {
+      await authService.changePassword({
+        currentPassword: passwordForm.currentPassword,
+        newPassword: passwordForm.newPassword,
+      })
+      setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' })
+      toast.success('Password changed', 'Your new password is now active.')
+    } catch (error) {
+      toast.error('Could not change your password', error?.message ?? 'Please try again.')
+    } finally {
+      setChangingPassword(false)
     }
   }
 
@@ -87,17 +132,57 @@ export default function SettingsSecurityPage() {
           </div>
         </div>
 
-        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <form className="mt-6 border-t border-line pt-6" onSubmit={handlePasswordChange} noValidate>
           <div>
-            <p className="text-label font-semibold text-ink">Password management</p>
+            <p className="text-label font-semibold text-ink">Change password</p>
             <p className="mt-1 text-body-sm text-ink-secondary">
-              Password changes are not available in the connected account settings yet.
+              Use your current password to choose a new password with at least 8 characters.
             </p>
           </div>
-          <Button variant="secondary" onClick={() => setConfirmOpen(true)}>
-            <span>Log out of this device</span>
-          </Button>
-        </div>
+
+          <div className="mt-5 grid gap-4">
+            <PasswordField
+              id="settings-currentPassword"
+              label="Current password"
+              required
+              autoComplete="current-password"
+              placeholder="Enter your current password"
+              value={passwordForm.currentPassword}
+              onChange={(event) => updatePasswordField('currentPassword', event.target.value)}
+              error={passwordErrors.currentPassword}
+            />
+            <PasswordField
+              id="settings-newPassword"
+              label="New password"
+              required
+              autoComplete="new-password"
+              placeholder="Enter a new password"
+              value={passwordForm.newPassword}
+              onChange={(event) => updatePasswordField('newPassword', event.target.value)}
+              error={passwordErrors.newPassword}
+              showStrength
+            />
+            <PasswordField
+              id="settings-confirmPassword"
+              label="Confirm new password"
+              required
+              autoComplete="new-password"
+              placeholder="Re-enter your new password"
+              value={passwordForm.confirmPassword}
+              onChange={(event) => updatePasswordField('confirmPassword', event.target.value)}
+              error={passwordErrors.confirmPassword}
+            />
+          </div>
+
+          <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <Button variant="secondary" type="button" onClick={() => setConfirmOpen(true)}>
+              Log out of this device
+            </Button>
+            <Button type="submit" loading={changingPassword}>
+              Change password
+            </Button>
+          </div>
+        </form>
       </section>
 
       <ConfirmDialog

@@ -107,6 +107,12 @@ export function createMockAuthAdapter({
       if (!token) throw new AuthError('VERIFICATION_FAILED')
       return { status: 'verified' }
     },
+
+    async changePassword({ currentPassword, newPassword }) {
+      await wait(delayMs)
+      if (!currentPassword || !newPassword) throw new AuthError('PASSWORD_CHANGE_FAILED')
+      return { status: 'password_changed' }
+    },
   }
 }
 

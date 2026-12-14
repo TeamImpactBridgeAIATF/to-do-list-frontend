@@ -73,6 +73,14 @@ export function createBackendAuthAdapter(client) {
       }
     },
 
+    async changePassword({ currentPassword, newPassword }) {
+      await client.post('/api/auth/change-password', {
+        current_password: currentPassword,
+        new_password: newPassword,
+      })
+      return { status: 'password_changed' }
+    },
+
     // Asks the server to end the session. The caller clears the local state either way.
     async logout() {
       await client.post('/api/auth/logout')

@@ -16,6 +16,9 @@ export const notConnectedAdapter = {
   async verifyEmail() {
     throw new AuthError('NOT_CONNECTED')
   },
+  async changePassword() {
+    throw new AuthError('NOT_CONNECTED')
+  },
   async logout() {
     // Nothing to clear: no session can exist in this mode.
   },

@@ -12,6 +12,7 @@ import { notConnectedAdapter } from './notConnectedAdapter.js'
 //   login({ email, password, keepSignedIn }) -> { user, expiresAt }. Throws AuthError with a code.
 //   register({ ... })     -> { status: 'verification_sent', ... }. Never creates a session.
 //   verifyEmail({ token }) -> { status: 'verified' }.
+//   changePassword({ currentPassword, newPassword }) -> { status: 'password_changed' }.
 //   logout()              -> clears the local session.
 //
 // Today the adapter is chosen by AUTH_MODE (see config/authConfig.js). When the backend exists, add a
@@ -43,6 +44,9 @@ export const authService = {
   },
   verifyEmail(input) {
     return adapter.verifyEmail(input)
+  },
+  changePassword(input) {
+    return adapter.changePassword(input)
   },
   logout() {
     return adapter.logout()

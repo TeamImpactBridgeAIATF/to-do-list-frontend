@@ -28,6 +28,7 @@ Everything below was taken from that description. Items marked **Assumed** are n
 | Log in | `POST /api/auth/login` `{email, password}` | `TokenResponse`: `email`, `name`, `user_id`, `role` (session cookie set) |
 | Verify email | `POST /api/auth/verify-email` `{token}` | message |
 | Who am I | `GET /api/auth/me` | `UserResponse`: `email`, `name` |
+| Change password | `POST /api/auth/change-password` `{current_password, new_password}` | message |
 | Log out | `POST /api/auth/logout` | none |
 
 **Lists and items**
@@ -67,7 +68,7 @@ The server returns errors as `{"detail": "..."}`. Validation errors return `{"de
 4. **Production needs HTTPS and cross-site cookie rules.** Browsers only send `Secure` cookies over HTTPS. Cross-site requests need `SameSite=None; Secure` cookies and matching CORS settings. The Vite proxy avoids this in development only.
 5. **Plain HTTP exposes passwords.** The backend address is `http://`. Use it only for testing. Ask for an HTTPS address before deployment.
 6. **Email verification and password reset** exist on the server but have no screens yet.
-7. **Account settings** at `/settings` currently display the signed-in name, email and session details, and allow signing out. Profile edits and password changes are not wired to backend operations.
+7. **Account settings** at `/settings` display the signed-in name, email and session details, allow password changes, and allow signing out.
 
 ## 6. Questions for the backend developer
 
