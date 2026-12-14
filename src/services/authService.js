@@ -1,4 +1,7 @@
 import { AUTH_MODE } from '../config/authConfig.js'
+import { API_BASE_URL } from '../config/apiConfig.js'
+import { createApiClient } from './api/apiClient.js'
+import { createBackendAuthAdapter } from './backendAuthAdapter.js'
 import { mockAuthAdapter } from './mockAuthAdapter.js'
 import { notConnectedAdapter } from './notConnectedAdapter.js'
 
@@ -13,7 +16,18 @@ import { notConnectedAdapter } from './notConnectedAdapter.js'
 // Today the adapter is chosen by AUTH_MODE (see config/authConfig.js). When the backend exists, add a
 // real adapter and select it here. The pages and AuthProvider do not need to change.
 // Full steps are in docs/AUTHENTICATION.md.
-const adapter = AUTH_MODE === 'mock' ? mockAuthAdapter : notConnectedAdapter
+const adapter =
+  AUTH_MODE === 'mock'
+    ? mockAuthAdapter
+    : AUTH_MODE === 'backend'
+      ? createBackendAuthAdapter(createApiClient({ baseUrl: API_BASE_URL }))
+      : notConnectedAdapter
+
+console.log('[IBTask Auth Debug]', {
+  mode: AUTH_MODE,
+  apiBaseUrl: API_BASE_URL,
+  adapter: adapter.constructor?.name,
+})
 
 export const authService = {
   mode: AUTH_MODE,

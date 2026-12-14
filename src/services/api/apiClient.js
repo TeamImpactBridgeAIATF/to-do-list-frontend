@@ -1,10 +1,9 @@
 // Central HTTP client. Every request to the backend goes through this file.
 //
 // Assumptions the backend developer must confirm (see docs/BACKEND_INTEGRATION.md):
-//   1. Error bodies look like { "error": { "code": "...", "message": "..." } }.
-//      If they differ, only readErrorDetails() below needs changing.
-//   2. The session is kept in an HTTP-only cookie, so requests send credentials.
-//      If the backend uses a bearer token instead, add the header in request() below.
+// The backend (confirmed from its /openapi.json) keeps the session in an HTTP-only cookie.
+// Requests therefore send credentials, and the frontend never reads or stores a token.
+// Errors use FastAPI's { "detail": ... } format, which readErrorDetails() understands.
 
 // The error type used by BOTH data adapters, so the UI only handles one kind of error.
 export class ApiError extends Error {
@@ -46,9 +45,24 @@ async function readBody(response) {
   }
 }
 
+// FastAPI sends { "detail": "text" } or, for validation errors, { "detail": [{ "msg": "..." }] }.
+function formatFastApiDetail(detail) {
+  if (typeof detail === 'string') return detail
+  if (Array.isArray(detail)) {
+    const messages = detail.map((item) => item?.msg).filter(Boolean)
+    return messages.length ? messages.join('. ') : undefined
+  }
+  return undefined
+}
+
 function readErrorDetails(body, status) {
   const code = body?.error?.code ?? codeForStatus(status)
-  const message = body?.error?.message ?? DEFAULT_MESSAGES[code] ?? 'Something went wrong. Please try again.'
+  // Server messages for 401 are technical ("Could not validate credentials"), so show the friendly text.
+  const serverMessage = body?.error?.message ?? formatFastApiDetail(body?.detail)
+  const message =
+    code === 'UNAUTHENTICATED'
+      ? DEFAULT_MESSAGES.UNAUTHENTICATED
+      : serverMessage ?? DEFAULT_MESSAGES[code] ?? 'Something went wrong. Please try again.'
   return { code, message }
 }
 

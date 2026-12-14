@@ -20,6 +20,6 @@ export const todoService = {
   deleteList: (userKey, listId) => adapter.deleteList(userKey, listId),
   listItems: (userKey, listId) => adapter.listItems(userKey, listId),
   createItem: (userKey, listId, text) => adapter.createItem(userKey, listId, text),
-  updateItem: (userKey, itemId, changes) => adapter.updateItem(userKey, itemId, changes),
-  deleteItem: (userKey, itemId) => adapter.deleteItem(userKey, itemId),
+  updateItem: (userKey, listId, itemId, changes) => adapter.updateItem(userKey, listId, itemId, changes),
+  deleteItem: (userKey, listId, itemId) => adapter.deleteItem(userKey, listId, itemId),
 }

@@ -1,13 +1,13 @@
 import { summariseItems } from '../../lib/listStats.js'
 
-// PRODUCTION connection to the backend.
+// PRODUCTION connection to the backend. Every path and field comes from the server's /openapi.json.
 //
-// The endpoints below come from the backend team's PLAN. They are not confirmed yet.
-// Confirm each one, and each response shape, with the backend developer before release.
-// Field names are converted once, here: the backend uses snake_case (created_at, is_done, list_id).
+// The server nests items under their list, so item calls need the list ID.
+// Item counts come from GET /api/lists/{id}/items (total_count, done_count, pending_count).
+// This makes one request per list on the dashboard. The server's ListResponse has only open_items_count,
+// so it cannot provide the done count or the progress bar on its own.
 //
-// Known gap: the plan has no counts on the list response, so each list's counts are calculated by
-// fetching its items. This is slow with many lists. Ask the backend to add counts to GET /api/lists.
+// Field names are converted once, here: the server uses snake_case (created_at, is_done, list_id).
 
 const enc = encodeURIComponent
 
@@ -28,35 +28,38 @@ const toItem = (raw) => ({
   updatedAt: raw.updated_at,
 })
 
-// Accepts either a bare array or an object wrapping it, such as { items: [...] }.
-const rowsOf = (body, key) => (Array.isArray(body) ? body : body?.[key] ?? [])
+const EMPTY_COUNTS = { total: 0, done: 0, open: 0, progress: 0 }
 
 // The "userKey" argument exists so both adapters share one signature. The server knows the user from the cookie.
 export function createApiDataAdapter(client) {
-  async function fetchItems(listId) {
+  async function countsForList(listId) {
     const body = await client.get(`/api/lists/${enc(listId)}/items`)
-    return rowsOf(body, 'items').map(toItem)
-  }
-
-  async function withCounts(list) {
-    const items = await fetchItems(list.id)
-    return { ...list, counts: summariseItems(items) }
+    const total = body.total_count ?? 0
+    const done = body.done_count ?? 0
+    return {
+      total,
+      done,
+      open: body.pending_count ?? total - done,
+      progress: total === 0 ? 0 : Math.round((done / total) * 100),
+    }
   }
 
   return {
     async listLists() {
-      const body = await client.get('/api/lists')
-      const lists = rowsOf(body, 'lists').map(toList)
-      return Promise.all(lists.map((list) => withCounts(list)))
+      const rows = await client.get('/api/lists')
+      const lists = (Array.isArray(rows) ? rows : []).map(toList)
+      return Promise.all(lists.map(async (list) => ({ ...list, counts: await countsForList(list.id) })))
     },
 
     async getList(_userKey, listId) {
-      return withCounts(toList(await client.get(`/api/lists/${enc(listId)}`)))
+      // ListDetailResponse includes the items, so one request gives both the list and its counts.
+      const raw = await client.get(`/api/lists/${enc(listId)}`)
+      const items = (raw.items ?? []).map(toItem)
+      return { ...toList(raw), counts: summariseItems(items) }
     },
 
     async createList(_userKey, name) {
-      const list = toList(await client.post('/api/lists', { name }))
-      return { ...list, counts: { total: 0, done: 0, open: 0, progress: 0 } }
+      return { ...toList(await client.post('/api/lists', { name })), counts: EMPTY_COUNTS }
     },
 
     async renameList(_userKey, listId, name) {
@@ -69,22 +72,23 @@ export function createApiDataAdapter(client) {
     },
 
     async listItems(_userKey, listId) {
-      return fetchItems(listId)
+      const body = await client.get(`/api/lists/${enc(listId)}/items`)
+      return (body.items ?? []).map(toItem)
     },
 
     async createItem(_userKey, listId, text) {
       return toItem(await client.post(`/api/lists/${enc(listId)}/items`, { text }))
     },
 
-    async updateItem(_userKey, itemId, changes) {
+    async updateItem(_userKey, listId, itemId, changes) {
       const body = {}
       if (changes.text !== undefined) body.text = changes.text
       if (changes.isDone !== undefined) body.is_done = changes.isDone
-      return toItem(await client.put(`/api/items/${enc(itemId)}`, body))
+      return toItem(await client.put(`/api/lists/${enc(listId)}/items/${enc(itemId)}`, body))
     },
 
-    async deleteItem(_userKey, itemId) {
-      await client.delete(`/api/items/${enc(itemId)}`)
+    async deleteItem(_userKey, listId, itemId) {
+      await client.delete(`/api/lists/${enc(listId)}/items/${enc(itemId)}`)
       return null
     },
   }

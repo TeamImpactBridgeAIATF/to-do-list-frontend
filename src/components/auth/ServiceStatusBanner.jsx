@@ -14,6 +14,8 @@ export default function ServiceStatusBanner() {
     )
   }
 
+  if (AUTH_MODE === 'backend') return null
+
   return (
     <Alert tone="warning" title="Backend not connected" className="mb-6">
       Sign-in and registration cannot complete in this build. The IBTask service has not been connected yet.

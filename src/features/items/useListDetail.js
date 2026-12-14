@@ -51,15 +51,15 @@ export function useListDetail(listId) {
 
   const updateItem = useCallback(
     async (itemId, changes) => {
-      await todoService.updateItem(userKey, itemId, changes)
+      await todoService.updateItem(userKey, listId, itemId, changes)
       await load()
     },
-    [userKey, load]
+    [userKey, listId, load]
   )
 
   const deleteItem = useCallback(
     async (itemId) => {
-      await todoService.deleteItem(userKey, itemId)
+      await todoService.deleteItem(userKey, listId, itemId)
       await load()
     },
     [userKey, load]

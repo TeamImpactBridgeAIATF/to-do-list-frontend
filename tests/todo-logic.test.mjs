@@ -162,7 +162,7 @@ test('dev store: create, rename and count lists and items', async () => {
 
   await dev.createItem('maya@example.com', list.id, 'Milk')
   const second = await dev.createItem('maya@example.com', list.id, 'Bread')
-  await dev.updateItem('maya@example.com', second.id, { isDone: true })
+  await dev.updateItem('maya@example.com', list.id, second.id, { isDone: true })
   await dev.renameList('maya@example.com', list.id, 'Shopping')
 
   const lists = await dev.listLists('maya@example.com')
@@ -194,8 +194,8 @@ test('dev store: users cannot see or change each other\'s lists and items', asyn
   assert.deepEqual(await dev.listLists('sam@example.com'), [])
   await assert.rejects(() => dev.getList('sam@example.com', mine.id), { status: 404 })
   await assert.rejects(() => dev.listItems('sam@example.com', mine.id), { status: 404 })
-  await assert.rejects(() => dev.updateItem('sam@example.com', myItem.id, { isDone: true }), { status: 404 })
-  await assert.rejects(() => dev.deleteItem('sam@example.com', myItem.id), { status: 404 })
+  await assert.rejects(() => dev.updateItem('sam@example.com', mine.id, myItem.id, { isDone: true }), { status: 404 })
+  await assert.rejects(() => dev.deleteItem('sam@example.com', mine.id, myItem.id), { status: 404 })
   await assert.rejects(() => dev.renameList('sam@example.com', mine.id, 'Hacked'), { status: 404 })
 })
 
@@ -238,30 +238,41 @@ test('dev store: no user means no data access', async () => {
   await assert.rejects(() => dev.listLists(null), { status: 401, code: 'UNAUTHENTICATED' })
 })
 
-// ---------- Backend adapter mapping ----------
+// ---------- Backend adapter (matches the server's /openapi.json) ----------
 
-test('backend adapter: converts snake_case responses to the app model', async () => {
-  const calls = []
+test('backend adapter: lists get counts from the items endpoint, with snake_case fields converted', async () => {
   const client = {
     get: async (path) => {
-      calls.push(['GET', path])
-      if (path === '/api/lists') return [{ id: 7, name: 'Work', created_at: 'a', updated_at: 'b' }]
-      return [{ id: 1, list_id: 7, text: 'Email Ana', is_done: true, position: 0, created_at: 'c', updated_at: 'd' }]
+      if (path === '/api/lists') return [{ id: 7, name: 'Work', created_at: 'a', updated_at: 'b', open_items_count: 1 }]
+      if (path === '/api/lists/7/items')
+        return { items: [], total_count: 2, done_count: 1, pending_count: 1 }
+      throw new Error('unexpected ' + path)
     },
   }
-  const api = createApiDataAdapter(client)
-  const [list] = await api.listLists()
+  const [list] = await createApiDataAdapter(client).listLists()
   assert.equal(list.id, '7')
   assert.equal(list.createdAt, 'a')
-  assert.deepEqual(list.counts, { total: 1, done: 1, open: 0, progress: 100 })
-
-  const items = await api.listItems(null, '7')
-  assert.equal(items[0].isDone, true)
-  assert.equal(items[0].listId, '7')
-  assert.ok(calls.some(([, path]) => path === '/api/lists/7/items'))
+  assert.deepEqual(list.counts, { total: 2, done: 1, open: 1, progress: 50 })
 })
 
-test('backend adapter: uses the proposed endpoints and sends snake_case field names', async () => {
+test('backend adapter: list detail uses its items for counts and item fields are converted', async () => {
+  const client = {
+    get: async () => ({
+      id: 7,
+      name: 'Work',
+      created_at: 'a',
+      updated_at: 'b',
+      items: [{ id: 1, list_id: 7, text: 'Email Ana', is_done: true, position: 0, created_at: 'c', updated_at: 'd' }],
+    }),
+  }
+  const detail = await createApiDataAdapter(client).getList(null, '7')
+  assert.deepEqual(detail.counts, { total: 1, done: 1, open: 0, progress: 100 })
+  const items = await createApiDataAdapter({ get: async () => ({ items: [{ id: 1, list_id: 7, text: 'x', is_done: false, position: 2, created_at: 'c', updated_at: 'd' }], total_count: 1, done_count: 0, pending_count: 1 }) }).listItems(null, '7')
+  assert.equal(items[0].listId, '7')
+  assert.equal(items[0].position, 2)
+})
+
+test('backend adapter: sends the proposed paths and snake_case bodies (items nested under their list)', async () => {
   const sent = []
   const client = {
     post: async (path, body) => {
@@ -280,13 +291,13 @@ test('backend adapter: uses the proposed endpoints and sends snake_case field na
   const api = createApiDataAdapter(client)
   await api.createList(null, 'Work')
   await api.createItem(null, '9', 'Milk')
-  await api.updateItem(null, '3', { isDone: true })
-  await api.deleteItem(null, '3')
+  await api.updateItem(null, '9', '3', { isDone: true })
+  await api.deleteItem(null, '9', '3')
 
   assert.deepEqual(sent, [
     ['POST', '/api/lists', { name: 'Work' }],
     ['POST', '/api/lists/9/items', { text: 'Milk' }],
-    ['PUT', '/api/items/3', { is_done: true }],
-    ['DELETE', '/api/items/3'],
+    ['PUT', '/api/lists/9/items/3', { is_done: true }],
+    ['DELETE', '/api/lists/9/items/3'],
   ])
 })
