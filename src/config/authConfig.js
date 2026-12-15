@@ -1,9 +1,8 @@
 // Central switches for the authentication screens. Change behaviour here, not inside pages.
 
-// Account-type step (Individual, Business, Medical Professional).
-// Enabled by default because the Figma design shows it.
-// Set to false if the team removes the step. Registration then uses the Individual type only.
-export const ACCOUNT_TYPE_STEP_ENABLED = true
+// Account-type step removed - registration goes directly to the form.
+// Registration uses the Individual type only.
+export const ACCOUNT_TYPE_STEP_ENABLED = false
 
 // Auth mode, decided at build time.
 //   'not-connected' (default): sign-in and registration return a "not connected" error. No requests are made.

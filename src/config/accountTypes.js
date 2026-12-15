@@ -4,8 +4,8 @@ export const ACCOUNT_TYPES = {
     value: 'individual',
     label: 'Individual',
     description: 'Organise personal tasks, manage daily activities and stay on top of your priorities.',
-    stepEyebrow: 'Individual · Step 2 of 2',
-    heading: 'Create your individual account',
+    stepEyebrow: 'Create an account',
+    heading: 'Create your account',
     subheading: 'Set up IBTask for your personal tasks and priorities.',
   },
 }
