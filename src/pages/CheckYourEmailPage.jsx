@@ -26,13 +26,24 @@ export default function CheckYourEmailPage() {
         }
       />
 
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-4">
         <p className="text-body-sm text-ink-secondary">
-          If you don’t see the email, check your spam or junk folder.
+          If you don't see the email, check your spam or junk folder.
         </p>
-        <Button variant="secondary" onClick={() => navigate('/login')} className="w-full">
-          Back to login
-        </Button>
+        
+        <div className="flex flex-col gap-3">
+          <Button variant="secondary" onClick={() => navigate('/login')} className="w-full">
+            Back to login
+          </Button>
+          
+          <Button 
+            variant="text" 
+            onClick={() => navigate('/resend-verification', { state: { email } })} 
+            className="w-full"
+          >
+            Resend verification email
+          </Button>
+        </div>
       </div>
     </AuthLayout>
   )

@@ -68,7 +68,20 @@ export default function LoginPage() {
 
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
         {formAlert ? (
-          <Alert tone={formAlert.tone}>{formAlert.text}</Alert>
+          <div>
+            <Alert tone={formAlert.tone}>{formAlert.text}</Alert>
+            {formAlert.text === 'Please verify your email address before logging in.' && (
+              <div className="mt-3 text-center">
+                <Link 
+                  to="/resend-verification" 
+                  state={{ email: email.trim() }}
+                  className="text-body-sm font-medium text-link underline-offset-4 hover:underline"
+                >
+                  Resend verification email
+                </Link>
+              </div>
+            )}
+          </div>
         ) : (
           notice && <Alert tone={notice.tone}>{notice.text}</Alert>
         )}
